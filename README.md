@@ -167,7 +167,7 @@ Backfill respects the configured clip camera allowlist and clip padding. It also
 
 ## Configuration
 
-Use `examples/config.yaml` as the canonical configuration reference.
+Use the [example configuration](examples/config.yaml) as the canonical reference. For configuration changes, apply the [Python isolation checks](docs/shared/python/development.md#isolate-external-effects) to the [configuration tests](tests/test_config.py).
 
 ### Frigate
 
@@ -389,15 +389,19 @@ For S3-compatible destinations, `prefix` is prepended to that path.
 
 ## Development
 
+Follow the [Python environment guide](docs/shared/python/development.md#match-the-runtime). Use Python 3.11 or newer as declared in [pyproject.toml](pyproject.toml). The [CI workflow](.github/workflows/ci.yaml) runs the checks below on Python 3.11, 3.12 and 3.13.
+
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 ruff check .
 pytest
 ```
 
-Run locally without Docker:
+For changes to the worker, use the [retry checks](docs/shared/python/development.md#exercise-workers-and-retries) with the [service tests](tests/test_service.py) and [state tests](tests/test_state.py). Use temporary SQLite state and fake destinations. Apply the [recovery checks](docs/shared/common/data-integrity.md) after one upload succeeds and another fails. On restart, check the pending destination, the cached media and the original clip window.
+
+To run the daemon locally without Docker, prepare an isolated [configuration](#configuration) first. The daemon can contact the broker and upload media.
 
 ```bash
 frigate-media-backup --config config/config.yaml
@@ -405,13 +409,11 @@ frigate-media-backup --config config/config.yaml
 
 ## Release
 
-CI runs linting and tests on pull requests and pushes to `main`. The Docker workflow builds images for pull requests and publishes to GitHub Container Registry for pushes to `main`, version tags such as `v0.1.5`, and manual workflow runs.
+The [Docker workflow](.github/workflows/docker.yaml) builds images for pull requests. Pushes to `main`, version tags such as `v0.1.5` and manual runs publish to GitHub Container Registry. Follow the [commit guide](docs/shared/common/commits.md) for local changes. Publication requires explicit authorization.
 
-Release checklist:
+Run the [development checks](#development) before release. Verify the intended commit and substitute the agreed version in the example commands below.
 
 ```bash
-ruff check .
-pytest
 git status --short
 git tag v0.1.5
 git push origin main
