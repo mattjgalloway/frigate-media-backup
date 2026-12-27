@@ -76,7 +76,7 @@ Published images are available from GitHub Container Registry:
 
 ```text
 ghcr.io/mattjgalloway/frigate-media-backup:latest
-ghcr.io/mattjgalloway/frigate-media-backup:v0.1.5
+ghcr.io/mattjgalloway/frigate-media-backup:v0.1.6
 ghcr.io/mattjgalloway/frigate-media-backup:sha-<commit>
 ```
 
@@ -435,21 +435,21 @@ frigate-media-backup --config config/config.yaml
 
 ## Release
 
-The [Docker workflow](.github/workflows/docker.yaml) builds images for pull requests. Pushes to `main`, version tags such as `v0.1.5` and manual runs publish to GitHub Container Registry. Follow the [commit guide](docs/shared/common/commits.md) for local changes. Publication requires explicit authorization.
+The [Docker workflow](.github/workflows/docker.yaml) builds images for pull requests. Pushes to `main`, version tags such as `v0.1.6` and manual runs publish to GitHub Container Registry. Follow the [commit guide](docs/shared/common/commits.md) for local changes. Publication requires explicit authorization.
 
 Run the [development checks](#development) before release. Verify the intended commit and substitute the agreed version in the example commands below.
 
 ```bash
 git status --short
-git tag v0.1.5
+git tag v0.1.6
 git push origin main
-git push origin v0.1.5
+git push origin v0.1.6
 ```
 
 After the tag workflow completes, verify that the GHCR package is public and that the versioned image can be pulled:
 
 ```bash
-docker pull ghcr.io/mattjgalloway/frigate-media-backup:v0.1.5
+docker pull ghcr.io/mattjgalloway/frigate-media-backup:v0.1.6
 ```
 
 ## License

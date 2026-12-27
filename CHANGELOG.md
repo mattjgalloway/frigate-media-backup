@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6 - 2026-12-27
+
+- Enable MQTT over TLS with `mqtt.tls_enabled: true` and the broker's TLS port.
+  The worker uses the system trust store by default and supports a custom CA bundle
+  and client certificates for mutual TLS. Existing connections keep their defaults.
+- Reject invalid MQTT TLS settings at startup, including quoted booleans and a
+  private key without a client certificate.
+
 ## 0.1.5 - 2026-10-21
 
 - Use Certifi 2026.10.19 or newer for S3-compatible HTTPS certificate verification, avoiding
