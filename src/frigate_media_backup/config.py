@@ -40,11 +40,11 @@ class MqttConfig:
     password: str | None = None
     password_file: Path | None = None
     client_id: str = "frigate-media-backup"
+    keepalive_seconds: int = 60
     tls_enabled: bool = False
     tls_ca_certs: str | None = None
     tls_certfile: str | None = None
     tls_keyfile: str | None = None
-    keepalive_seconds: int = 60
 
     @property
     def password_value(self) -> str | None:
@@ -154,6 +154,17 @@ def parse_config(raw: dict[str, Any]) -> AppConfig:
     if frigate.needs_auth and not (frigate.username and frigate.password_value):
         raise ConfigError("Frigate auth requires both username and password/password_file")
 
+    tls_enabled = mqtt_raw.get("tls_enabled", False)
+    if not isinstance(tls_enabled, bool):
+        raise ConfigError("mqtt.tls_enabled must be a boolean")
+    for field in ("tls_ca_certs", "tls_certfile", "tls_keyfile"):
+        if mqtt_raw.get(field) is not None:
+            if not tls_enabled:
+                raise ConfigError(f"mqtt.{field} requires mqtt.tls_enabled to be true")
+            require_str(mqtt_raw, field)
+    if mqtt_raw.get("tls_keyfile") and not mqtt_raw.get("tls_certfile"):
+        raise ConfigError("mqtt.tls_keyfile requires mqtt.tls_certfile")
+
     mqtt = MqttConfig(
         host=require_str(mqtt_raw, "host"),
         port=int(mqtt_raw.get("port", 1883)),
@@ -162,11 +173,11 @@ def parse_config(raw: dict[str, Any]) -> AppConfig:
         password=optional_str(mqtt_raw, "password"),
         password_file=optional_path(mqtt_raw, "password_file"),
         client_id=str(mqtt_raw.get("client_id", "frigate-media-backup")),
-        tls_enabled=bool(mqtt_raw.get("tls_enabled", False)),
-        tls_ca_certs=optional_str(mqtt_raw, "tls_ca_certs"),
-        tls_certfile=optional_str(mqtt_raw, "tls_certfile"),
-        tls_keyfile=optional_str(mqtt_raw, "tls_keyfile"),
         keepalive_seconds=int(mqtt_raw.get("keepalive_seconds", 60)),
+        tls_enabled=tls_enabled,
+        tls_ca_certs=mqtt_raw.get("tls_ca_certs"),
+        tls_certfile=mqtt_raw.get("tls_certfile"),
+        tls_keyfile=mqtt_raw.get("tls_keyfile"),
     )
     if (mqtt.username or mqtt.password or mqtt.password_file) and not (
         mqtt.username and mqtt.password_value

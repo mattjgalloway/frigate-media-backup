@@ -22,7 +22,65 @@ def test_parse_config_trims_frigate_base_url(tmp_path: Path) -> None:
 
     assert config.frigate.base_url == "http://frigate:5000"
     assert config.mqtt.topic_prefix == "frigate"
+    assert config.mqtt.tls_enabled is False
+    assert config.mqtt.port == 1883
     assert config.destinations[0].name == "local"
+
+
+@pytest.mark.parametrize("value", ['"false"', '"true"', "1", "null"])
+def test_mqtt_tls_requires_yaml_boolean(tmp_path: Path, value: str) -> None:
+    example = Path("examples/config.yaml").read_text(encoding="utf-8")
+    config = tmp_path / "config.yaml"
+    config.write_text(example.replace("tls_enabled: false", f"tls_enabled: {value}"))
+
+    with pytest.raises(ConfigError, match="tls_enabled"):
+        load_config(config)
+
+
+@pytest.mark.parametrize("field", ["tls_ca_certs", "tls_certfile", "tls_keyfile"])
+def test_mqtt_tls_files_require_tls(tmp_path: Path, field: str) -> None:
+    raw = base_config(tmp_path)
+    raw["mqtt"] = {"host": "mosquitto", field: "/run/secrets/file.pem"}
+
+    with pytest.raises(ConfigError, match="tls_enabled"):
+        parse_config(raw)
+
+
+@pytest.mark.parametrize("value", ["", 1])
+def test_mqtt_tls_rejects_invalid_ca_path(tmp_path: Path, value: object) -> None:
+    raw = base_config(tmp_path)
+    raw["mqtt"] = {"host": "mosquitto", "tls_enabled": True, "tls_ca_certs": value}
+
+    with pytest.raises(ConfigError, match="tls_ca_certs"):
+        parse_config(raw)
+
+
+def test_mqtt_tls_key_requires_certificate(tmp_path: Path) -> None:
+    raw = base_config(tmp_path)
+    raw["mqtt"] = {"host": "mosquitto", "tls_enabled": True, "tls_keyfile": "client.key"}
+
+    with pytest.raises(ConfigError, match="tls_certfile"):
+        parse_config(raw)
+
+
+def test_mqtt_tls_files_and_port(tmp_path: Path) -> None:
+    raw = base_config(tmp_path)
+    raw["mqtt"] = {
+        "host": "mosquitto",
+        "port": 8883,
+        "tls_enabled": True,
+        "tls_ca_certs": "/run/secrets/ca.pem",
+        "tls_certfile": "/run/secrets/client.pem",
+        "tls_keyfile": "/run/secrets/client.key",
+    }
+
+    mqtt = parse_config(raw).mqtt
+
+    assert mqtt.tls_enabled is True
+    assert mqtt.port == 8883
+    assert mqtt.tls_ca_certs == "/run/secrets/ca.pem"
+    assert mqtt.tls_certfile == "/run/secrets/client.pem"
+    assert mqtt.tls_keyfile == "/run/secrets/client.key"
 
 
 def test_frigate_auth_requires_username_and_password(tmp_path: Path) -> None:

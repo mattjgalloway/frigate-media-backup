@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import json
+import ssl
 from dataclasses import dataclass
+from unittest.mock import Mock, patch
+
+import paho.mqtt.client as mqtt
 
 from frigate_media_backup.config import MqttConfig
 from frigate_media_backup.events import ClipEvent
@@ -25,6 +29,43 @@ class FakeService:
 class FakeMqttMessage:
     topic: str
     payload: bytes
+
+
+def test_mqtt_defaults_to_plaintext() -> None:
+    with patch.object(mqtt.Client, "tls_set") as tls_set:
+        MqttRunner(MqttConfig(host="mosquitto"), Mock())
+
+    tls_set.assert_not_called()
+
+
+def test_mqtt_tls_verifies_broker_with_system_trust() -> None:
+    with patch.object(ssl.SSLContext, "load_default_certs", autospec=True) as load_defaults:
+        MqttRunner(MqttConfig(host="mosquitto", tls_enabled=True), Mock())
+
+    load_defaults.assert_called_once()
+    context = load_defaults.call_args.args[0]
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
+
+
+def test_mqtt_tls_passes_ca_and_client_credentials_to_paho() -> None:
+    config = MqttConfig(
+        host="mosquitto",
+        tls_enabled=True,
+        tls_ca_certs="ca.pem",
+        tls_certfile="client.pem",
+        tls_keyfile="client.key",
+    )
+    with patch.object(mqtt.Client, "tls_set") as tls_set:
+        MqttRunner(config, Mock())
+
+    tls_set.assert_called_once_with(
+        ca_certs="ca.pem",
+        certfile="client.pem",
+        keyfile="client.key",
+        cert_reqs=ssl.CERT_REQUIRED,
+        tls_version=ssl.PROTOCOL_TLS_CLIENT,
+    )
 
 
 def test_mqtt_message_is_queued_without_processing_immediately() -> None:

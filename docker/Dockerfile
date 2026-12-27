@@ -12,9 +12,6 @@ RUN apt-get update \
 
 RUN useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin app
 
-COPY docker/ca-certificates/ /usr/local/share/ca-certificates/
-RUN update-ca-certificates
-
 COPY pyproject.toml README.md ./
 COPY src ./src
 

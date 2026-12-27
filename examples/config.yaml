@@ -13,6 +13,7 @@ frigate:
 
 mqtt:
   host: "mosquitto"
+  # For TLS, set tls_enabled to true and use the broker's TLS port (usually 8883).
   port: 1883
   topic_prefix: "frigate"
   username: null
@@ -20,7 +21,9 @@ mqtt:
   password_file: null
   client_id: "frigate-media-backup"
   tls_enabled: false
+  # Use the system trust store or specify a private CA, e.g. /run/secrets/mqtt-ca.pem.
   tls_ca_certs: null
+  # For mutual TLS, supply a client certificate and its private key.
   tls_certfile: null
   tls_keyfile: null
 

@@ -217,6 +217,32 @@ mqtt:
 
 If any MQTT auth field is set, both `username` and one of `password` or `password_file` must be set.
 
+#### MQTT over TLS
+
+Set `tls_enabled` to the YAML boolean `true` and choose the broker's TLS port, usually `8883`.
+The port defaults to `1883` even when TLS is enabled. Use a hostname or IP address covered
+by the broker certificate.
+
+For a private CA, put the PEM bundle in `secrets/mqtt-ca.pem` on the host. The supplied
+Compose file mounts this directory read-only at `/run/secrets`. The following example
+uses that bundle with the published image.
+
+```yaml
+mqtt:
+  host: "mosquitto"
+  port: 8883
+  tls_enabled: true
+  tls_ca_certs: "/run/secrets/mqtt-ca.pem"
+```
+
+Omit `tls_ca_certs` or set it to `null` to use the system trust store. For mutual TLS,
+set `tls_certfile` to the client certificate in PEM format and `tls_keyfile` to its private
+key. You can omit `tls_keyfile` if the certificate file also contains the key. Make sure
+the container user (UID `10001`) can read the mounted files.
+
+TLS defaults to `false`. When disabled, omit the three TLS file settings or leave them
+at `null`. The worker rejects quoted booleans and TLS files configured without TLS.
+
 ### State
 
 ```yaml

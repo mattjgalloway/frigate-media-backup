@@ -41,12 +41,11 @@ class MqttRunner:
         if config.username:
             self.client.username_pw_set(config.username, config.password_value)
 
-        # Configure TLS if enabled in MqttConfig.
         if config.tls_enabled:
             self.client.tls_set(
-                ca_certs=config.tls_ca_certs or None,
-                certfile=config.tls_certfile or None,
-                keyfile=config.tls_keyfile or None,
+                ca_certs=config.tls_ca_certs,
+                certfile=config.tls_certfile,
+                keyfile=config.tls_keyfile,
                 cert_reqs=ssl.CERT_REQUIRED,
                 tls_version=ssl.PROTOCOL_TLS_CLIENT,
             )
